@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arquipélago Verídia - Qual Ilha Você Habita?</title>
+    <style>
+        :root {
+            --bg-color: #f0f8ff;
+            --text-color: #333;
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --card-bg: #ffffff;
+            --font-size-base: 18px;
+        }
+
+        .high-contrast {
+            --bg-color: #000000;
+            --text-color: #ffff00;
+            --primary-color: #ffffff;
+            --accent-color: #00ff00;
+            --card-bg: #1a1a1a;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            font-size: var(--font-size-base);
+            transition: all 0.3s ease;
+        }
+
+        /* Header e Acessibilidade */
+        header {
+            background-color: var(--primary-color);
+            color: #fff;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; }
+
+        .accessibility-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+
+        button:active { transform: scale(0.95); }
+
+        .btn-access {
+            background-color: #fff;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        .high-contrast .btn-access {
+            background-color: #000;
+            color: #ffff00;
+            border: 2px solid #ffff00;
+        }
+
+        /* Conteúdo Principal */
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            animation: fadeIn 1s ease-in;
+        }
+
+        .hidden { display: none; }
+
+        /* Estilos do Quiz */
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 1rem;
+        }
+
+        .high-contrast .option-btn {
+            background-color: #333;
+            color: #ffff00;
+            border: 1px solid #ffff00;
+        }
+
+        .option-btn:hover {
+            filter: brightness(1.1);
+        }
+
+        /* Imagens e Resultados */
+        .result-image {
+            width: 100%;
+            max-height: 400px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 4px solid var(--accent-color);
+        }
+
+        .loading {
+            font-style: italic;
+            color: var(--accent-color);
+        }
+
+        /* Footer */
+        footer {
+            background-color: var(--primary-color);
+            color: #fff;
+            text-align: center;
+            padding: 1rem;
+            margin-top: auto;
+            font-size: 0.9rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Áudio Control */
+        .audio-control {
+            margin-top: 10px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Arquipélago Verídia</h1>
+    <div class="accessibility-controls">
+        <button class="btn-access" onclick="adjustFont(-1)" aria-label="Diminuir Fonte">A-</button>
+        <button class="btn-access" onclick="adjustFont(1)" aria-label="Aumentar Fonte">A+</button>
+        <button class="btn-access" onclick="toggleContrast()" aria-label="Alto Contraste">◐</button>
+        <button class="btn-access" onclick="toggleSpeech()" id="btn-speech" aria-label="Ativar Leitura de Tela">🔊 Ler Tela</button>
+    </div>
+</header>
+
+<main>
+    <div id="intro-screen" class="game-container">
+        <h2>Bem-vindo ao Arquipélago Verídia</h2>
+        <p>Prepare-se para descobrir qual ilha literária é o seu verdadeiro lar.</p>
+        <p>Esta é uma experiência guiada. Responda com sinceridade.</p>
+        <div id="intro-image-container">
+            <img src="https://image.pollinations.ai/prompt/archipelago%20of%20floating%20islands%20books%20magic%20fantasy%20ocean%20mysterious%20cinematic%20lighting?width=800&height=400&nologo=true" alt="Ilustração artística de um arquipélago mágico" class="result-image">
+        </div>
+        <button class="option-btn" style="text-align: center; background-color: var(--primary-color);" onclick="startGame()">Iniciar Jornada</button>
+    </div>
+
+    <div id="quiz-screen" class="game-container hidden">
+        <h3 id="question-text">Carregando pergunta...</h3>
+        <div id="options-container">
+            </div>
+        <p class="loading" id="progress">Questão 1 de 5</p>
+    </div>
+
+    <div id="result-screen" class="game-container hidden">
+        <h2>Sua jornada terminou!</h2>
+        <p>Você desembarcou em:</p>
+        <h1 id="island-name" style="color: var(--accent-color);">Nome da Ilha</h1>
+        <div id="island-img-container">
+            <p class="loading">Materializando a ilha...</p>
+        </div>
+        <div id="island-description" style="text-align: justify; margin-top: 15px;"></div>
+        <button class="option-btn" style="text-align: center; margin-top: 20px;" onclick="location.reload()">Reiniciar Jornada</button>
+    </div>
+</main>
+
+<footer>
+    <p>Criado por Bruno Reallyme © 2025</p>
+    <p>Baseado no universo de Arquipélago Verídia. Imagens geradas via Pollinations.ai.</p>
+</footer>
+
+<script>
+    // Efeito sonoro simples de "Click"
+    const clickSound = new Audio("data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="); // Placeholder silencioso, lógica real abaixo
+
+    // Dados do Quiz extraídos do arquivo anexo
+    const questions = [
+        {
+            text: "1. Ao iniciar a leitura de um novo livro, o que mais captura sua atenção?",
+            options: [
+                { id: "A", text: "A complexidade de um novo universo, com suas regras, magia e história épica." },
+                { id: "B", text: "A profundidade emocional dos personagens e a forma como suas relações se desenvolvem." },
+                { id: "C", text: "Uma ideia ou conceito revolucionário que desafia a forma como você enxerga o mundo." },
+                { id: "D", text: "O primeiro mistério a ser desvendado, a promessa de um segredo escondido." },
+                { id: "E", text: "A beleza da prosa, a cadência das palavras e a poesia contida em cada frase." },
+                { id: "F", text: "A reputação da obra como um clássico atemporal que moldou a literatura." },
+                { id: "G", text: "A sensação de que a história é um reflexo do mundo atual, com temas relevantes e contemporâneos." }
+            ]
+        },
+        {
+            text: "2. Qual gênero literário você mais se sente tentado a explorar?",
+            options: [
+                { id: "A", text: "Fantasia e ficção científica, com jornadas épicas e mundos imaginários." },
+                { id: "B", text: "Romance, drama e ficção psicológica, onde as emoções são o foco principal." },
+                { id: "C", text: "Não ficção, ensaios filosóficos, biografias e livros sobre ciência ou história." },
+                { id: "D", text: "Thrillers, romances policiais e livros de suspense que te mantêm na beira do assento." },
+                { id: "E", text: "Livros de poesia e prosa poética, onde a forma é tão importante quanto o conteúdo." },
+                { id: "F", text: "Clássicos da literatura, de autores renomados como Jane Austen, Fiódor Dostoiévski ou Machado de Assis." },
+                { id: "G", text: "Os lançamentos e best-sellers mais recentes, que estão gerando debate e buzz na comunidade literária." }
+            ]
+        },
+        {
+            text: "3. Você prefere uma história que...",
+            options: [
+                { id: "A", text: "Te transporta para outro mundo e te faz sentir como um herói de uma grande saga." },
+                { id: "B", text: "Te faz sentir empatia pelos personagens e te leva a refletir sobre os sentimentos humanos." },
+                { id: "C", text: "Te ensina algo novo, seja sobre o universo, a humanidade ou sobre si mesmo." },
+                { id: "D", text: "Te surpreende com reviravoltas inesperadas e um final que você jamais poderia prever." },
+                { id: "E", text: "Te encanta com a beleza da linguagem e a musicalidade das frases." },
+                { id: "F", text: "Possui uma narrativa atemporal, com temas universais que ressoam através das gerações." },
+                { id: "G", text: "Aborda questões da sociedade atual e reflete sobre os desafios e dilemas do nosso tempo." }
+            ]
+        },
+        {
+            text: "4. Ao terminar uma leitura, qual é a sua principal motivação para buscar o próximo livro?",
+            options: [
+                { id: "A", text: "O desejo de explorar um novo mundo ainda mais vasto e complexo." },
+                { id: "B", text: "A necessidade de sentir a mesma conexão emocional e profundidade dos personagens." },
+                { id: "C", text: "A busca por novos conhecimentos e por entender um pouco mais do mundo." },
+                { id: "D", text: "A ânsia por um novo mistério, por uma nova teia de suspense a ser desvendada." },
+                { id: "E", text: "A inspiração que a beleza das palavras e a arte da escrita te trouxeram." },
+                { id: "F", text: "A curiosidade de conhecer outra obra que resistiu ao teste do tempo." },
+                { id: "G", text: "A vontade de se manter atualizado sobre as novas vozes e tendências da literatura." }
+            ]
+        },
+        {
+            text: "5. Qual elemento de um livro te faz suspirar ou se arrepiar?",
+            options: [
+                { id: "A", text: "Uma cena de batalha épica ou uma revelação monumental sobre o universo da história." },
+                { id: "B", text: "Um momento de profunda intimidade ou uma conversa tocante entre os personagens." },
+                { id: "C", text: "A conclusão lógica e brilhante de um argumento complexo." },
+                { id: "D", text: "O momento em que todas as pistas se encaixam e o segredo é finalmente revelado." },
+                { id: "E", text: "Uma metáfora perfeita, uma frase que ressoa na sua alma pela sua beleza." },
+                { id: "F", text: "O reconhecimento da genialidade de uma narrativa construída há séculos." },
+                { id: "G", text: "A sensação de estar lendo uma história que fala diretamente com a sua geração." }
+            ]
+        }
+    ];
+
+    // Dados das Ilhas (Resultados) e Descrições para o Pollinations
+    const islands = {
+        "A": {
+            name: "Ilha dos Devoradores de Mundos",
+            prompt: "Epic digital illustration of a giant floating island, with a spiral mountain resembling a stack of books. At the top, a dragon made of ancient scrolls guards a library. Stormy sky, magical light beam illuminating a giant open book.",
+            desc: "Uma ilha flutuante gigante, com uma montanha em espiral que se assemelha a uma pilha de livros. No topo, um dragão de escamas feitas de pergaminhos antigos guarda uma biblioteca ancestral."
+        },
+        "B": {
+            name: "Atol dos Apreciadores de Sentimentos",
+            prompt: "Serene impressionist painting of a small white sand atoll, surrounded by calm pastel sea. Two figures sitting on sand watching sunset. Warm colors reflecting on water, heart-shaped leaves on trees, romantic atmosphere.",
+            desc: "Um pequeno atol de areia branca, cercado por um mar calmo de tons pastel. As cores quentes do céu refletem na água e criam um ambiente íntimo."
+        },
+        "C": {
+            name: "Montes dos Sedentos por Sabedoria",
+            prompt: "Imposing rocky mountain range with a gigantic marble and glass library on the highest peak. Snow covered parts, clear starry sky showing constellations as a map of knowledge. Majestic, intellectual atmosphere.",
+            desc: "Uma cadeia de montanhas rochosas e imponentes, com uma gigantesca biblioteca de mármore e vidro construída em seu pico mais alto. O céu estrelado exibe constelações de conhecimento."
+        },
+        "D": {
+            name: "Península dos Caçadores de Suspense",
+            prompt: "Steep foggy peninsula with dense dark forest. Old mysterious lighthouse on a cliff emitting weak light through fog. Dark agitated water, solitary boat approaching a hidden cave. Mystery, thriller atmosphere.",
+            desc: "Uma península escarpada e neblinosa, com um farol velho e misterioso que emite uma luz fraca. A água é escura e um barco solitário se aproxima de uma caverna escondida."
+        },
+        "E": {
+            name: "Jardins dos Poetas",
+            prompt: "Lush colorful illustration of a magical garden, trees with branches intertwining into visible verses. Bioluminescent flowers glowing in dark, crystal clear stream flowing with melody. Artistic, poetic, fantasy.",
+            desc: "Um jardim mágico, exuberante e colorido, onde as árvores possuem galhos que se entrelaçam em versos. Flores bioluminescentes brilham suavemente no escuro."
+        },
+        "F": {
+            name: "Vale dos Leitores Clássicos",
+            prompt: "Wide tranquil valley with ancient stone columns and ruins of a Greek amphitheater. Morning sunlight, majestic centennial oak tree. Ancient open books resting on stones. Timeless, classical literature atmosphere.",
+            desc: "Um vale amplo e tranquilo com colunas de pedra antiga e ruínas de um anfiteatro grego. Livros antigos repousam sobre as pedras, sugerindo a presença atemporal da literatura."
+        },
+        "G": {
+            name: "Correntes dos Leitores Contemporâneos",
+            prompt: "Futuristic urban landscape, islands of skyscrapers made of LED panels displaying modern book covers. Connected by light bridges. Mirror surface water reflecting city energy. Cyberpunk, modern, trendy.",
+            desc: "Uma paisagem urbana e futurista, com arranha-céus de LED exibindo capas de livros modernos. Pontes de luz conectam as ilhas, simbolizando o fluxo constante de novas ideias."
+        }
+    };
+
+    // Variáveis de Estado
+    let currentQuestion = 0;
+    let scores = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, G: 0 };
+    let fontSize = 18;
+    let speechEnabled = false;
+    let synth = window.speechSynthesis;
+    let selectedVoice = null;
+
+    // Configuração de Voz
+    function loadVoices() {
+        let voices = synth.getVoices();
+        // Tenta encontrar voz feminina Google ou padrão PT-BR
+        selectedVoice = voices.find(v => v.lang === 'pt-BR' && (v.name.includes('Google') || v.name.includes('Female'))) || 
+                        voices.find(v => v.lang === 'pt-BR');
+    }
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // Acessibilidade: Tamanho da Fonte
+    function adjustFont(delta) {
+        fontSize += delta;
+        document.documentElement.style.setProperty('--font-size-base', fontSize + 'px');
+    }
+
+    // Acessibilidade: Contraste
+    function toggleContrast() {
+        document.body.classList.toggle('high-contrast');
+    }
+
+    // Acessibilidade: Leitura (TTS)
+    function toggleSpeech() {
+        speechEnabled = !speechEnabled;
+        const btn = document.getElementById('btn-speech');
+        if (speechEnabled) {
+            btn.textContent = "🔊 Leitura ON";
+            btn.style.backgroundColor = "var(--accent-color)";
+            btn.style.color = "#fff";
+            speakText("Leitura de tela ativada. Bem vindo ao Arquipélago Verídia.");
+        } else {
+            btn.textContent = "🔊 Ler Tela";
+            btn.style.backgroundColor = "";
+            btn.style.color = "";
+            synth.cancel();
+        }
+    }
+
+    function speakText(text) {
+        if (!speechEnabled) return;
+        synth.cancel(); // Para anterior
+        const utterance = new SpeechSynthesisUtterance(text);
+        if (selectedVoice) utterance.voice = selectedVoice;
+        utterance.lang = 'pt-BR';
+        utterance.rate = 1.1;
+        synth.speak(utterance);
+    }
+
+    // Lógica do Jogo
+    function startGame() {
+        document.getElementById('intro-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function playSound() {
+        // Simulação de som de clique (curto beep gerado por oscilador de áudio do navegador para não depender de arquivo)
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 600;
+        gain.gain.value = 0.1;
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.1);
+        setTimeout(() => osc.stop(), 100);
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQuestion];
+        const titleEl = document.getElementById('question-text');
+        const container = document.getElementById('options-container');
+        const progress = document.getElementById('progress');
+
+        titleEl.textContent = q.text;
+        progress.textContent = `Questão ${currentQuestion + 1} de ${questions.length}`;
+        
+        container.innerHTML = ''; // Limpa anterior
+
+        speakText(q.text + " " + q.options.map(o => o.text).join(". "));
+
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.textContent = opt.text;
+            btn.onclick = () => selectOption(opt.id);
+            container.appendChild(btn);
+        });
+    }
+
+    function selectOption(id) {
+        playSound();
+        scores[id]++;
+        currentQuestion++;
+
+        if (currentQuestion < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        // Calcula vencedor
+        let maxScore = 0;
+        let winner = 'A'; // Default
+        
+        for (const [key, value] of Object.entries(scores)) {
+            if (value > maxScore) {
+                maxScore = value;
+                winner = key;
+            }
+        }
+
+        const island = islands[winner];
+        const resultTitle = document.getElementById('island-name');
+        const resultDesc = document.getElementById('island-description');
+        const imgContainer = document.getElementById('island-img-container');
+
+        resultTitle.textContent = island.name;
+        resultDesc.innerHTML = `<p>${island.desc}</p> <p><strong>Este é o seu lugar no Arquipélago Verídia!</strong></p>`;
+
+        // Geração da Imagem via Pollinations
+        const safePrompt = encodeURIComponent(island.prompt);
+        const imageUrl = `https://image.pollinations.ai/prompt/${safePrompt}?width=800&height=600&nologo=true&seed=${Math.floor(Math.random() * 1000)}`;
+        
+        imgContainer.innerHTML = `<img src="${imageUrl}" alt="Imagem gerada da ${island.name}" class="result-image">`;
+
+        speakText(`Sua jornada terminou! Você desembarcou em: ${island.name}. ${island.desc}`);
+    }
+
+    // Inicialização
+    window.onload = loadVoices;
+
+</script>
+
+</body>
+</html>
